@@ -87,7 +87,7 @@ function DetailModal({ ticket, onClose, onAction, onDelete, actionLoading }: {
   onDelete: (id: string) => void;
   actionLoading: string | null;
 }) {
-  const [mounted, setMounted]           = useState(false);
+  const [mounted, setMounted]                     = useState(false);
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
 
   useEffect(() => {
@@ -120,48 +120,75 @@ function DetailModal({ ticket, onClose, onAction, onDelete, actionLoading }: {
     ) : null;
 
   const modal = (
-    <div style={{ position:'fixed', inset:0, zIndex:9999, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
+    <div style={{ position:'fixed', inset:0, zIndex:9999, display:'flex', alignItems:'flex-end', justifyContent:'center' }}
+         className="sm:items-center sm:p-4">
       <style>{`
-        @keyframes overlayIn { from{opacity:0}to{opacity:1} }
-        @keyframes panelIn   { from{opacity:0;transform:scale(0.95) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)} }
+        @keyframes overlayIn   { from{opacity:0}to{opacity:1} }
+        @keyframes panelInUp   { from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:translateY(0)} }
+        @keyframes panelInSm   { from{opacity:0;transform:scale(0.95) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)} }
         .t-overlay { animation:overlayIn 0.18s ease both; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
-        .t-panel   { animation:panelIn 0.26s cubic-bezier(0.22,1,0.36,1) both; }
+        .t-panel   { animation:panelInUp 0.3s cubic-bezier(0.22,1,0.36,1) both; }
+        @media (min-width:640px) { .t-panel { animation:panelInSm 0.26s cubic-bezier(0.22,1,0.36,1) both; } }
       `}</style>
       <div className="t-overlay absolute inset-0" style={{ background:'rgba(0,0,0,0.80)' }} onClick={onClose} />
 
-      <div className="t-panel relative w-full max-w-lg flex flex-col max-h-[92vh] rounded-2xl overflow-hidden"
-        style={{ background:'#0d0d1a', border:'1px solid rgba(255,255,255,0.08)', boxShadow:'0 40px 100px rgba(0,0,0,0.7)' }}>
+      {/* Panel — sheet on mobile, centered modal on sm+ */}
+      <div className="t-panel relative w-full sm:max-w-lg flex flex-col overflow-hidden
+                      rounded-t-3xl sm:rounded-2xl"
+        style={{
+          background:'#0d0d1a',
+          border:'1px solid rgba(255,255,255,0.08)',
+          boxShadow:'0 40px 100px rgba(0,0,0,0.7)',
+          /* On mobile: max 92dvh so it doesn't cover the whole screen */
+          maxHeight:'92dvh',
+        }}>
+
+        {/* Drag pill — mobile only */}
+        <div className="flex justify-center pt-3 pb-1 sm:hidden flex-shrink-0">
+          <div className="w-10 h-1 rounded-full" style={{ background:'rgba(255,255,255,0.15)' }} />
+        </div>
 
         {/* Accent line */}
-        <div className="absolute top-0 inset-x-0 h-px" style={{ background:`linear-gradient(90deg,transparent,${typeCfg.accent},transparent)` }} />
+        <div className="absolute top-0 inset-x-0 h-px hidden sm:block" style={{ background:`linear-gradient(90deg,transparent,${typeCfg.accent},transparent)` }} />
 
         {/* ── Header ── */}
-        <div className="flex items-center gap-3 px-5 py-4 flex-shrink-0" style={{ borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
-          <div className={`p-2.5 rounded-xl ${typeCfg.iconBg} ${typeCfg.color} flex-shrink-0`}>{typeIcon(ticket.type)}</div>
+        <div className="flex items-center gap-3 px-4 sm:px-5 py-3 sm:py-4 flex-shrink-0"
+             style={{ borderBottom:'1px solid rgba(255,255,255,0.06)' }}>
+          <div className={`p-2 sm:p-2.5 rounded-xl ${typeCfg.iconBg} ${typeCfg.color} flex-shrink-0`}>
+            {typeIcon(ticket.type)}
+          </div>
           <div className="flex-1 min-w-0">
             <h2 className="text-white font-bold text-sm">{typeCfg.label}</h2>
-            <p className="text-slate-600 text-[10px] font-mono mt-0.5">#{(ticket.ticketId || ticket._id).slice(-8).toUpperCase()}</p>
+            <p className="text-slate-600 text-[10px] font-mono mt-0.5">
+              #{(ticket.ticketId || ticket._id).slice(-8).toUpperCase()}
+            </p>
           </div>
-          <span className={`text-[10px] px-2.5 py-1 rounded-full font-semibold flex items-center gap-1.5 ${stCfg.cls}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${stCfg.dot}`} />{stCfg.label}
+          <span className={`text-[10px] px-2 sm:px-2.5 py-1 rounded-full font-semibold flex items-center gap-1.5 flex-shrink-0 ${stCfg.cls}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${stCfg.dot}`} />
+            {stCfg.label}
           </span>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-slate-600 hover:text-white transition-all ml-1" style={{ background:'rgba(255,255,255,0.04)' }}>
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          <button onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-600 hover:text-white transition-all ml-1 flex-shrink-0"
+            style={{ background:'rgba(255,255,255,0.04)' }}>
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
         </div>
 
-        {/* ── Body ── */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        {/* ── Body (scrollable) ── */}
+        <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
 
           {/* Employee card */}
-          <div className="rounded-2xl p-4 flex items-center gap-3" style={{ background:'rgba(255,255,255,0.03)', border:'1px solid rgba(255,255,255,0.07)' }}>
-            <div className="w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 text-white text-sm font-bold shadow-lg"
+          <div className="rounded-2xl p-3 sm:p-4 flex items-center gap-3"
+               style={{ background:'rgba(255,255,255,0.03)', border:'1px solid rgba(255,255,255,0.07)' }}>
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center flex-shrink-0 text-white text-sm font-bold shadow-lg"
               style={{ background:'linear-gradient(135deg,#3b82f6,#6366f1)', boxShadow:'0 4px 14px rgba(99,102,241,0.3)' }}>
               {emp?.name?.charAt(0)?.toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-white font-semibold text-sm">{emp?.name}</p>
-              <p className="text-slate-500 text-xs mt-0.5">{emp?.email}</p>
+              <p className="text-white font-semibold text-sm truncate">{emp?.name}</p>
+              <p className="text-slate-500 text-xs mt-0.5 truncate">{emp?.email}</p>
             </div>
             <div className="text-right flex-shrink-0 space-y-1">
               <div>
@@ -187,7 +214,8 @@ function DetailModal({ ticket, onClose, onAction, onDelete, actionLoading }: {
 
           {/* Request details */}
           <div className="rounded-2xl overflow-hidden" style={{ border:'1px solid rgba(255,255,255,0.06)' }}>
-            <div className="px-4 py-2.5 flex items-center gap-2" style={{ background:'rgba(255,255,255,0.02)', borderBottom:'1px solid rgba(255,255,255,0.05)' }}>
+            <div className="px-4 py-2.5 flex items-center gap-2"
+                 style={{ background:'rgba(255,255,255,0.02)', borderBottom:'1px solid rgba(255,255,255,0.05)' }}>
               <span className={typeCfg.color} style={{ display:'flex', width:14, height:14 }}>{typeIcon(ticket.type)}</span>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Request Details</p>
             </div>
@@ -216,7 +244,8 @@ function DetailModal({ ticket, onClose, onAction, onDelete, actionLoading }: {
           {/* Reason */}
           {(ticket.leaveReason || ticket.lateReason || ticket.overtimeReason) && (
             <div className="rounded-2xl overflow-hidden" style={{ border:'1px solid rgba(255,255,255,0.06)' }}>
-              <div className="px-4 py-2.5" style={{ background:'rgba(255,255,255,0.02)', borderBottom:'1px solid rgba(255,255,255,0.05)' }}>
+              <div className="px-4 py-2.5"
+                   style={{ background:'rgba(255,255,255,0.02)', borderBottom:'1px solid rgba(255,255,255,0.05)' }}>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Reason / Subject</p>
               </div>
               <div className="px-4 py-4" style={{ borderLeft:`3px solid ${typeCfg.accent}44` }}>
@@ -229,17 +258,17 @@ function DetailModal({ ticket, onClose, onAction, onDelete, actionLoading }: {
         </div>
 
         {/* ── Footer ── */}
-        <div className="px-5 py-4 flex-shrink-0 flex gap-3" style={{ borderTop:'1px solid rgba(255,255,255,0.06)' }}>
+        <div className="px-4 sm:px-5 py-3 sm:py-4 flex-shrink-0 flex gap-2 sm:gap-3"
+             style={{ borderTop:'1px solid rgba(255,255,255,0.06)' }}>
           {ticket.status === 'pending' ? (
             <>
-              {/* Delete — pending tickets */}
+              {/* Delete */}
               <button onClick={() => setShowConfirmDelete(true)} disabled={isLoading}
-                className="p-2.5 rounded-xl transition-all disabled:opacity-50 flex items-center justify-center"
+                className="p-2.5 rounded-xl transition-all disabled:opacity-50 flex items-center justify-center flex-shrink-0"
                 style={{ background:'rgba(239,68,68,0.06)', border:'1px solid rgba(239,68,68,0.15)', color:'#f87171' }}
                 title="Delete ticket">
                 <TrashIcon />
               </button>
-
               <button onClick={() => onAction(ticket._id, 'rejected')} disabled={isLoading}
                 className="flex-1 py-2.5 rounded-xl text-sm font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                 style={{ background:'rgba(239,68,68,0.08)', border:'1px solid rgba(239,68,68,0.2)', color:'#f87171' }}>
@@ -254,20 +283,18 @@ function DetailModal({ ticket, onClose, onAction, onDelete, actionLoading }: {
               </button>
             </>
           ) : (
-            <div className="flex-1 flex items-center gap-3">
+            <div className="flex-1 flex items-center gap-2 sm:gap-3">
               <div className={`flex-1 py-2.5 rounded-xl text-sm font-semibold text-center ${stCfg.cls}`}>
                 {ticket.status === 'approved' ? '✓ Approved' : '✕ Rejected'}
               </div>
-
-              {/* Delete — approved/rejected tickets */}
               <button onClick={() => setShowConfirmDelete(true)} disabled={isLoading}
-                className="px-4 py-2.5 rounded-xl text-sm font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                className="px-3 sm:px-4 py-2.5 rounded-xl text-sm font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2 flex-shrink-0"
                 style={{ background:'rgba(239,68,68,0.08)', border:'1px solid rgba(239,68,68,0.2)', color:'#f87171' }}>
                 {isLoading ? <Spinner /> : <TrashIcon />}
-                Delete
+                <span className="hidden sm:inline">Delete</span>
               </button>
-
-              <button onClick={onClose} className="px-5 py-2.5 rounded-xl text-slate-400 text-sm font-medium transition-all hover:text-white"
+              <button onClick={onClose}
+                className="px-4 sm:px-5 py-2.5 rounded-xl text-slate-400 text-sm font-medium transition-all hover:text-white flex-shrink-0"
                 style={{ background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.07)' }}>
                 Close
               </button>
@@ -276,7 +303,6 @@ function DetailModal({ ticket, onClose, onAction, onDelete, actionLoading }: {
         </div>
       </div>
 
-      {/* Confirm delete dialog */}
       {showConfirmDelete && (
         <ConfirmDeleteModal
           loading={isLoading}
@@ -358,70 +384,95 @@ export default function AdminTicketsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <style>{`
         @keyframes slideUp { from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)} }
-        .anim-in   { animation:slideUp 0.3s ease both; }
+        .anim-in    { animation:slideUp 0.3s ease both; }
         .ticket-row { transition:all 0.12s ease; cursor:pointer; }
         .ticket-row:hover { background:rgba(255,255,255,0.025); }
-        .filter-btn { transition:all 0.16s cubic-bezier(0.4,0,0.2,1); }
+        .ticket-card:active { background:rgba(255,255,255,0.04); transform:scale(0.99); }
+        .filter-btn { transition:all 0.16s cubic-bezier(0.4,0,0.2,1); white-space:nowrap; }
+        /* Custom scrollbar for filter strips on mobile */
+        .filter-scroll { scrollbar-width:none; -ms-overflow-style:none; }
+        .filter-scroll::-webkit-scrollbar { display:none; }
       `}</style>
 
-      {/* Header */}
-      <div className="flex items-center justify-between anim-in">
+      {/* ── Header ── */}
+      <div className="flex items-start sm:items-center justify-between gap-3 anim-in flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-white">Tickets</h1>
-          <p className="text-slate-500 text-sm mt-0.5">Review leave, attendance & overtime requests</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-white">Tickets</h1>
+          <p className="text-slate-500 text-xs sm:text-sm mt-0.5">Review leave, attendance &amp; overtime requests</p>
         </div>
-        <button onClick={fetchTickets} className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-slate-400 hover:text-white text-sm font-medium transition-all group"
+        <button onClick={fetchTickets}
+          className="flex items-center gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-slate-400 hover:text-white text-sm font-medium transition-all group flex-shrink-0"
           style={{ background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.07)' }}>
-          <svg className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <svg className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
           Refresh
         </button>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 anim-in" style={{ animationDelay:'0.05s' }}>
+      {/* ── Stats ── */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 anim-in" style={{ animationDelay:'0.05s' }}>
         {[
-          { label:'Total',    value:stats.total,    cls:'text-white',       bg:'bg-white/3',       border:'border-white/6' },
-          { label:'Pending',  value:stats.pending,  cls:'text-amber-400',   bg:'bg-amber-500/5',   border:'border-amber-500/14' },
-          { label:'Approved', value:stats.approved, cls:'text-emerald-400', bg:'bg-emerald-500/5', border:'border-emerald-500/14' },
-          { label:'Rejected', value:stats.rejected, cls:'text-red-400',     bg:'bg-red-500/5',     border:'border-red-500/14' },
+          { label:'Total',    value:stats.total,    cls:'text-white',       bg:'rgba(255,255,255,0.03)',   border:'rgba(255,255,255,0.06)' },
+          { label:'Pending',  value:stats.pending,  cls:'text-amber-400',   bg:'rgba(245,158,11,0.05)',   border:'rgba(245,158,11,0.14)' },
+          { label:'Approved', value:stats.approved, cls:'text-emerald-400', bg:'rgba(16,185,129,0.05)',   border:'rgba(16,185,129,0.14)' },
+          { label:'Rejected', value:stats.rejected, cls:'text-red-400',     bg:'rgba(239,68,68,0.05)',    border:'rgba(239,68,68,0.14)' },
         ].map(s => (
-          <div key={s.label} className={`rounded-2xl border p-4 ${s.bg} ${s.border}`}>
+          <div key={s.label} className="rounded-2xl p-3 sm:p-4"
+               style={{ background:s.bg, border:`1px solid ${s.border}` }}>
             <p className="text-slate-600 text-[9px] font-bold uppercase tracking-wider mb-1">{s.label}</p>
-            <p className={`text-3xl font-bold tabular-nums ${s.cls}`}>{s.value}</p>
+            <p className={`text-2xl sm:text-3xl font-bold tabular-nums ${s.cls}`}>{s.value}</p>
           </div>
         ))}
       </div>
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2 items-center anim-in" style={{ animationDelay:'0.1s' }}>
-        <div className="flex gap-1 p-1 rounded-xl" style={{ background:'rgba(255,255,255,0.03)', border:'1px solid rgba(255,255,255,0.06)' }}>
-          {(['all','pending','approved','rejected'] as const).map(s => (
-            <button key={s} onClick={() => setFilterStatus(s)}
-              className={`filter-btn px-3 py-1.5 rounded-lg text-xs font-medium capitalize ${filterStatus===s?'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md':'text-slate-500 hover:text-slate-300'}`}>
-              {s === 'all' ? 'All' : s}
-            </button>
-          ))}
+      {/* ── Filters ── */}
+      <div className="space-y-2 anim-in" style={{ animationDelay:'0.1s' }}>
+        {/* Status filter — scrollable strip on mobile */}
+        <div className="flex items-center gap-2">
+          <div className="filter-scroll flex gap-1 p-1 rounded-xl overflow-x-auto flex-1 sm:flex-none"
+               style={{ background:'rgba(255,255,255,0.03)', border:'1px solid rgba(255,255,255,0.06)' }}>
+            {(['all','pending','approved','rejected'] as const).map(s => (
+              <button key={s} onClick={() => setFilterStatus(s)}
+                className={`filter-btn px-3 py-1.5 rounded-lg text-xs font-medium capitalize ${filterStatus===s?'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md':'text-slate-500 hover:text-slate-300'}`}>
+                {s === 'all' ? 'All' : s}
+              </button>
+            ))}
+          </div>
+          {/* Count — push right on sm+, below on xs handled by space-y */}
+          <span className="hidden sm:block ml-auto text-slate-700 text-[11px] flex-shrink-0">{filtered.length} of {tickets.length}</span>
         </div>
-        <div className="flex gap-1 p-1 rounded-xl" style={{ background:'rgba(255,255,255,0.03)', border:'1px solid rgba(255,255,255,0.06)' }}>
-          {(['all','leave','late_checkin','overtime'] as const).map(t => (
-            <button key={t} onClick={() => setFilterType(t)}
-              className={`filter-btn px-3 py-1.5 rounded-lg text-xs font-medium ${filterType===t?'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md':'text-slate-500 hover:text-slate-300'}`}>
-              {t === 'all' ? 'All Types' : TYPE_CFG[t].label}
-            </button>
-          ))}
+
+        {/* Type filter */}
+        <div className="flex items-center gap-2">
+          <div className="filter-scroll flex gap-1 p-1 rounded-xl overflow-x-auto flex-1 sm:flex-none"
+               style={{ background:'rgba(255,255,255,0.03)', border:'1px solid rgba(255,255,255,0.06)' }}>
+            {(['all','leave','late_checkin','overtime'] as const).map(t => (
+              <button key={t} onClick={() => setFilterType(t)}
+                className={`filter-btn px-3 py-1.5 rounded-lg text-xs font-medium ${filterType===t?'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md':'text-slate-500 hover:text-slate-300'}`}>
+                {t === 'all' ? 'All Types' : TYPE_CFG[t].label}
+              </button>
+            ))}
+          </div>
+          <span className="sm:hidden ml-auto text-slate-700 text-[11px] flex-shrink-0">{filtered.length}/{tickets.length}</span>
         </div>
-        <span className="ml-auto text-slate-700 text-[11px]">{filtered.length} of {tickets.length}</span>
       </div>
 
-      {/* Table */}
-      <div className="rounded-2xl overflow-hidden anim-in" style={{ background:'rgba(255,255,255,0.02)', border:'1px solid rgba(99,102,241,0.08)', animationDelay:'0.15s' }}>
-        {/* thead */}
-        <div className="grid grid-cols-12 px-5 py-3" style={{ borderBottom:'1px solid rgba(255,255,255,0.05)', background:'rgba(255,255,255,0.015)' }}>
+      {/* ── Table (desktop) / Cards (mobile) ── */}
+      <div className="rounded-2xl overflow-hidden anim-in"
+           style={{ background:'rgba(255,255,255,0.02)', border:'1px solid rgba(99,102,241,0.08)', animationDelay:'0.15s' }}>
+
+        {/* Desktop table header — hidden on mobile */}
+        <div className="hidden sm:grid grid-cols-12 px-5 py-3"
+             style={{ borderBottom:'1px solid rgba(255,255,255,0.05)', background:'rgba(255,255,255,0.015)' }}>
           {[['2','Ticket'],['3','Employee'],['3','Type'],['2','Date'],['2','Status']].map(([cols, label]) => (
-            <div key={label} className={`col-span-${cols} text-[9px] font-bold text-slate-600 uppercase tracking-wider ${label==='Status'?'text-right':''} ${label==='Date'?'hidden sm:block':''}`}>{label}</div>
+            <div key={label}
+                 className={`col-span-${cols} text-[9px] font-bold text-slate-600 uppercase tracking-wider ${label==='Status'?'text-right':''}`}>
+              {label}
+            </div>
           ))}
         </div>
 
@@ -435,46 +486,88 @@ export default function AdminTicketsPage() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-20 flex flex-col items-center gap-3 text-slate-600">
-            <svg className="w-10 h-10 opacity-20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/></svg>
+            <svg className="w-10 h-10 opacity-20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+            </svg>
             <p className="text-sm text-slate-400">No tickets found</p>
           </div>
         ) : (
           filtered.map((ticket, i) => {
             const typeCfg = TYPE_CFG[ticket.type];
             const stCfg   = STATUS_CFG[ticket.status];
+            const isLast  = i === filtered.length - 1;
+
             return (
               <div key={ticket._id} onClick={() => setSelectedTicket(ticket)}
-                className="ticket-row grid grid-cols-12 items-center px-5 py-4"
-                style={{ borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.03)' : 'none' }}>
-                <div className="col-span-2">
-                  <span className="text-[11px] font-mono text-slate-500">
-                    #{(ticket.ticketId || ticket._id).slice(-8).toUpperCase()}
-                  </span>
+                   style={{ borderBottom: isLast ? 'none' : '1px solid rgba(255,255,255,0.03)' }}>
+
+                {/* ── Desktop row ── */}
+                <div className="ticket-row hidden sm:grid grid-cols-12 items-center px-5 py-4">
+                  <div className="col-span-2">
+                    <span className="text-[11px] font-mono text-slate-500">
+                      #{(ticket.ticketId || ticket._id).slice(-8).toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="col-span-3 flex items-center gap-2.5 min-w-0">
+                    <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-white text-[10px] font-bold"
+                      style={{ background:'linear-gradient(135deg,#3b82f6,#6366f1)', boxShadow:'0 2px 8px rgba(99,102,241,0.25)' }}>
+                      {ticket.employeeId?.name?.charAt(0)?.toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm text-white font-medium truncate">{ticket.employeeId?.name}</p>
+                      <p className="text-[10px] text-slate-600 truncate font-mono">{ticket.employeeId?.employeeId}</p>
+                    </div>
+                  </div>
+                  <div className="col-span-3">
+                    <span className={`text-[10px] px-2.5 py-1 rounded-full border font-medium flex items-center gap-1.5 w-fit ${typeCfg.badge}`}>
+                      <span className={typeCfg.color} style={{ display:'flex', width:13, height:13 }}>{typeIcon(ticket.type)}</span>
+                      {typeCfg.label}
+                    </span>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-[11px] text-slate-600">{ticket.createdAt?.split('T')[0]}</span>
+                  </div>
+                  <div className="col-span-2 flex justify-end">
+                    <span className={`text-[10px] px-2.5 py-1 rounded-full font-semibold flex items-center gap-1.5 ${stCfg.cls}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${stCfg.dot}`} />{stCfg.label}
+                    </span>
+                  </div>
                 </div>
-                <div className="col-span-3 flex items-center gap-2.5 min-w-0">
-                  <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-white text-[10px] font-bold"
+
+                {/* ── Mobile card ── */}
+                <div className="ticket-card sm:hidden flex items-center gap-3 px-4 py-3.5 transition-all active:scale-[0.99]">
+                  {/* Avatar */}
+                  <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 text-white text-[11px] font-bold"
                     style={{ background:'linear-gradient(135deg,#3b82f6,#6366f1)', boxShadow:'0 2px 8px rgba(99,102,241,0.25)' }}>
                     {ticket.employeeId?.name?.charAt(0)?.toUpperCase()}
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-sm text-white font-medium truncate">{ticket.employeeId?.name}</p>
-                    <p className="text-[10px] text-slate-600 truncate hidden sm:block font-mono">{ticket.employeeId?.employeeId}</p>
+
+                  {/* Main info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <p className="text-sm text-white font-medium truncate">{ticket.employeeId?.name}</p>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full border font-medium flex items-center gap-1 ${typeCfg.badge}`}>
+                        <span className={typeCfg.color} style={{ display:'flex', width:11, height:11 }}>{typeIcon(ticket.type)}</span>
+                        {typeCfg.label}
+                      </span>
+                      <span className="text-[10px] text-slate-600 font-mono">{ticket.createdAt?.split('T')[0]}</span>
+                    </div>
+                  </div>
+
+                  {/* Status + chevron */}
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold flex items-center gap-1 ${stCfg.cls}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${stCfg.dot}`} />
+                      {stCfg.label}
+                    </span>
+                    <svg className="w-3.5 h-3.5 text-slate-700 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/>
+                    </svg>
                   </div>
                 </div>
-                <div className="col-span-3">
-                  <span className={`text-[10px] px-2.5 py-1 rounded-full border font-medium flex items-center gap-1.5 w-fit ${typeCfg.badge}`}>
-                    <span className={typeCfg.color} style={{ display:'flex', width:13, height:13 }}>{typeIcon(ticket.type)}</span>
-                    {typeCfg.label}
-                  </span>
-                </div>
-                <div className="col-span-2 hidden sm:block">
-                  <span className="text-[11px] text-slate-600">{ticket.createdAt?.split('T')[0]}</span>
-                </div>
-                <div className="col-span-2 flex justify-end">
-                  <span className={`text-[10px] px-2.5 py-1 rounded-full font-semibold flex items-center gap-1.5 ${stCfg.cls}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${stCfg.dot}`} />{stCfg.label}
-                  </span>
-                </div>
+
               </div>
             );
           })

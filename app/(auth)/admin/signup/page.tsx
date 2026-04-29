@@ -39,12 +39,11 @@ export default function AdminSignupPage() {
         return;
       }
 
-      // Save token in localStorage too
       localStorage.setItem('admin_token', data.data.token);
       localStorage.setItem('admin', JSON.stringify(data.data.admin));
       router.push('/admin/dashboard');
     } catch {
-      setError('Network error. Internet connection check karein.');
+      setError('Network error. Please check your internet connection.');
     } finally {
       setLoading(false);
     }
@@ -72,8 +71,8 @@ export default function AdminSignupPage() {
 
         {/* Card */}
         <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl">
-          <h2 className="text-xl font-semibold text-white mb-2">Admin Account Banayein</h2>
-          <p className="text-slate-400 text-sm mb-6">Nayi admin account ke liye sign up karein</p>
+          <h2 className="text-xl font-semibold text-white mb-2">Create Admin Account</h2>
+          <p className="text-slate-400 text-sm mb-6">Sign up to set up a new admin account</p>
 
           {error && (
             <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 mb-5 flex items-center gap-2">
@@ -87,7 +86,7 @@ export default function AdminSignupPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1.5">
-                Poora Naam
+                Full Name
               </label>
               <input
                 type="text"
@@ -95,7 +94,7 @@ export default function AdminSignupPage() {
                 value={form.name}
                 onChange={handleChange}
                 required
-                placeholder="Muhammad Ahmed"
+                placeholder="John Smith"
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
               />
             </div>
@@ -125,14 +124,14 @@ export default function AdminSignupPage() {
                 value={form.password}
                 onChange={handleChange}
                 required
-                placeholder="Kam az kam 6 characters"
+                placeholder="At least 6 characters"
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
               />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1.5">
-                Password Confirm Karein
+                Confirm Password
               </label>
               <input
                 type="password"
@@ -140,7 +139,7 @@ export default function AdminSignupPage() {
                 value={form.confirmPassword}
                 onChange={handleChange}
                 required
-                placeholder="Password dobara likhein"
+                placeholder="Re-enter your password"
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
               />
             </div>
@@ -156,18 +155,18 @@ export default function AdminSignupPage() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
-                  Account ban raha hai...
+                  Creating account...
                 </>
               ) : (
-                'Account Banayein'
+                'Create Account'
               )}
             </button>
           </form>
 
           <p className="text-center text-slate-400 text-sm mt-6">
-            Pehle se account hai?{' '}
+            Already have an account?{' '}
             <Link href="/admin/signin" className="text-blue-400 hover:text-blue-300 font-medium transition-colors">
-              Sign In Karein
+              Sign In
             </Link>
           </p>
         </div>

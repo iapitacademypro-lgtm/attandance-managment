@@ -122,7 +122,7 @@ const notifStyles: Record<Notification['type'], { bg: string; color: string }> =
 
 // ─── Main layout ──────────────────────────────────────────────────────────────
 
-const POLL_INTERVAL_MS = 60_000; // re-fetch notifications every 60 s
+const POLL_INTERVAL_MS = 60_000;
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router   = useRouter();
@@ -134,15 +134,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [profileModalOpen,   setProfileModalOpen]   = useState(false);
   const [notificationsOpen,  setNotificationsOpen]  = useState(false);
 
-  // ── Notification state ──
   const [notifications,  setNotifications]  = useState<Notification[]>([]);
   const [notifLoading,   setNotifLoading]   = useState(false);
   const [notifError,     setNotifError]     = useState(false);
-  // Track which IDs the user has locally dismissed (marked read)
-  const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  const [readIds,        setReadIds]        = useState<Set<string>>(new Set());
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const notifRef    = useRef<HTMLDivElement>(null);
+
+  // ── Lock body scroll when mobile sidebar is open ──────────────────────────
+  useEffect(() => {
+    if (sidebarOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [sidebarOpen]);
 
   // ── Auth ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -169,7 +177,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const fetchNotifications = useCallback(async () => {
     const token = localStorage.getItem('admin_token');
     if (!token) return;
-
     setNotifLoading(true);
     setNotifError(false);
     try {
@@ -178,9 +185,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       });
       if (!res.ok) throw new Error('fetch failed');
       const json = await res.json();
-      if (json.success) {
-        setNotifications(json.data.notifications);
-      }
+      if (json.success) setNotifications(json.data.notifications);
     } catch {
       setNotifError(true);
     } finally {
@@ -188,7 +193,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
   }, []);
 
-  // Initial fetch + polling
   useEffect(() => {
     if (!admin) return;
     fetchNotifications();
@@ -196,41 +200,32 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return () => clearInterval(interval);
   }, [admin, fetchNotifications]);
 
-  // ── Mark read (local + server stub) ──────────────────────────────────────
+  // ── Mark read ─────────────────────────────────────────────────────────────
   const markAllRead = async () => {
     const ids = notifications.map(n => n.id);
     setReadIds(prev => new Set([...prev, ...ids]));
-
     const token = localStorage.getItem('admin_token');
     if (token) {
       await fetch('/api/admin/notifications', {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ ids }),
-      }).catch(() => {/* silent */});
+      }).catch(() => {});
     }
   };
 
   const markOneRead = async (id: string) => {
     setReadIds(prev => new Set([...prev, id]));
-
     const token = localStorage.getItem('admin_token');
     if (token) {
       await fetch('/api/admin/notifications', {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ ids: [id] }),
-      }).catch(() => {/* silent */});
+      }).catch(() => {});
     }
   };
 
-  // Merge server unread flag with local read state
   const displayedNotifications = notifications.map(n => ({
     ...n,
     unread: n.unread && !readIds.has(n.id),
@@ -280,9 +275,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="min-h-screen bg-[#080810] flex">
       <style>{`
         @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+        @keyframes slideInLeft { from { opacity: 0; transform: translateX(-100%) } to { opacity: 1; transform: translateX(0) } }
         @keyframes slideInDown { from { opacity: 0; transform: translateY(-8px) } to { opacity: 1; transform: translateY(0) } }
         @keyframes modalIn { from { opacity: 0; transform: scale(0.95) } to { opacity: 1; transform: scale(1) } }
         @keyframes spin { to { transform: rotate(360deg) } }
+
         .sidebar-item { transition: all 0.18s cubic-bezier(0.4,0,0.2,1); }
         .sidebar-item:hover { transform: translateX(3px); }
         .nav-icon-box { transition: all 0.18s ease; }
@@ -297,24 +294,41 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         .modal-enter { animation: modalIn 0.2s cubic-bezier(0.4,0,0.2,1) both; }
         .notif-item-hover:hover { background: rgba(255,255,255,0.03); }
         .notif-spinner { animation: spin 0.8s linear infinite; }
+
+        /* ── Mobile sidebar slide-in ── */
+        .mobile-sidebar-open { transform: translateX(0) !important; }
+        .mobile-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(0,0,0,0.72);
+          backdrop-filter: blur(4px);
+          -webkit-backdrop-filter: blur(4px);
+          z-index: 40;
+          animation: fadeIn 0.2s ease both;
+        }
       `}</style>
 
-      {/* Mobile overlay */}
+      {/* ── Mobile overlay (renders only when sidebar open) ── */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/70 glass lg:hidden"
-          style={{ zIndex: 40 }}
+          className="mobile-overlay lg:hidden"
           onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
         />
       )}
 
       {/* ─── SIDEBAR ────────────────────────────────────────────────────────── */}
       <aside
-        className={`fixed top-0 left-0 h-screen w-[230px] flex flex-col flex-shrink-0 transition-transform duration-300 ease-out sidebar-glow
-          lg:sticky lg:translate-x-0
-          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`
+          sidebar-glow
+          fixed top-0 left-0 h-screen w-[230px]
+          flex flex-col flex-shrink-0
+          lg:sticky lg:top-0 lg:translate-x-0
+          transition-transform duration-300 ease-out
+          ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+        `}
         style={{
-          zIndex: 30,
+          zIndex: 50,                       /* above overlay (z-40) on mobile */
           background: 'linear-gradient(180deg, #0c0c1d 0%, #090912 100%)',
           borderRight: '1px solid rgba(99,102,241,0.1)',
         }}
@@ -331,9 +345,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-[#0c0c1d] shadow-sm shadow-emerald-500/40" />
             </div>
             <div>
-              <p className="font-bold text-white text-[13px] tracking-tight">AttendanceIQ</p>
+              <p className="font-bold text-white text-[13px] tracking-tight">IAP Attendance</p>
               <p className="text-[9px] text-indigo-400/60 font-semibold tracking-[0.12em] uppercase mt-0.5">Admin Console</p>
             </div>
+            {/* Close button — visible only on mobile */}
+            <button
+              className="ml-auto lg:hidden p-1.5 rounded-lg text-slate-500 hover:text-white hover:bg-white/8 transition-all"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Close sidebar"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
           </div>
         </div>
 
@@ -341,7 +365,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <nav className="flex-1 px-2.5 py-3 space-y-0.5 overflow-y-auto scrollbar-thin">
           <p className="text-[9px] text-slate-600 font-bold uppercase tracking-[0.15em] px-3 pt-2 pb-2.5">Navigation</p>
           {navItems.map((item) => {
-            const isActive = pathname === item.href ||
+            const isActive =
+              pathname === item.href ||
               (item.href !== '/admin/dashboard' && pathname.startsWith(item.href));
             return (
               <Link
@@ -375,7 +400,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         {/* Admin card + logout */}
         <div className="p-2.5 flex-shrink-0" style={{ borderTop: '1px solid rgba(99,102,241,0.08)' }}>
-          <div className="flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl mb-1.5" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
+          <div
+            className="flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl mb-1.5"
+            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}
+          >
             <div className="relative flex-shrink-0">
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-500/20">
                 <span className="text-white text-xs font-bold">{admin.name?.charAt(0).toUpperCase()}</span>
@@ -411,11 +439,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             zIndex: 20,
           }}
         >
+          {/* Hamburger — mobile only */}
           <button
             onClick={() => setSidebarOpen(true)}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/8 transition-all"
+            className="lg:hidden flex items-center justify-center w-[34px] h-[34px] rounded-lg text-slate-400 hover:text-white transition-all"
+            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(99,102,241,0.1)' }}
+            aria-label="Open sidebar"
           >
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg className="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
@@ -428,7 +459,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </svg>
             {currentNav && (
               <div className="flex items-center gap-1.5">
-                <div className={`w-4 h-4 rounded-md bg-gradient-to-br ${currentNav.gradient} flex items-center justify-center`} style={{ padding: 2 }}>
+                <div
+                  className={`w-4 h-4 rounded-md bg-gradient-to-br ${currentNav.gradient} flex items-center justify-center`}
+                  style={{ padding: 2 }}
+                >
                   <span className="text-white" style={{ transform: 'scale(0.7)', display: 'flex' }}>{currentNav.icon}</span>
                 </div>
                 <span className="text-slate-300 font-semibold">{currentNav.label}</span>
@@ -436,11 +470,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             )}
           </div>
 
+          {/* Mobile: show current page label next to hamburger */}
+          <span className="sm:hidden text-white text-sm font-semibold">
+            {currentNav?.label ?? 'Dashboard'}
+          </span>
+
           <div className="flex-1" />
 
           <div className="flex items-center gap-2.5">
             {/* Live badge */}
-            <div className="flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full font-semibold" style={{ background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.18)', color: '#4ade80' }}>
+            <div
+              className="hidden sm:flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full font-semibold"
+              style={{ background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.18)', color: '#4ade80' }}
+            >
               <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
               Live
             </div>
@@ -451,7 +493,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 onClick={() => {
                   setNotificationsOpen(prev => !prev);
                   setDropdownOpen(false);
-                  // Refresh when opening
                   if (!notificationsOpen) fetchNotifications();
                 }}
                 className="relative flex items-center justify-center w-[34px] h-[34px] rounded-[10px] transition-all hover:bg-white/[0.07]"
@@ -461,7 +502,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 }}
               >
                 {notifLoading ? (
-                  /* Spinner while loading */
                   <svg className="w-[16px] h-[16px] text-indigo-400 notif-spinner" fill="none" viewBox="0 0 24 24">
                     <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" strokeOpacity="0.25" />
                     <path d="M12 2a10 10 0 0110 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -488,11 +528,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   style={{
                     background: '#0f0f1f',
                     border: '1px solid rgba(99,102,241,0.18)',
-                    zIndex: 50,
+                    zIndex: 60,
                     boxShadow: '0 8px 32px rgba(0,0,0,0.6), 0 0 0 1px rgba(99,102,241,0.06)',
                   }}
                 >
-                  {/* Header */}
                   <div className="flex items-center justify-between px-3.5 py-3" style={{ borderBottom: '1px solid rgba(99,102,241,0.1)' }}>
                     <div className="flex items-center gap-2">
                       <span className="text-white text-xs font-semibold">Notifications</span>
@@ -503,7 +542,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      {/* Refresh button */}
                       <button
                         onClick={fetchNotifications}
                         title="Refresh"
@@ -527,25 +565,19 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     </div>
                   </div>
 
-                  {/* List */}
                   <div className="overflow-y-auto scrollbar-thin" style={{ maxHeight: '264px' }}>
-                    {/* Error state */}
                     {notifError && (
                       <div className="py-6 flex flex-col items-center gap-2">
                         <svg className="w-7 h-7 text-red-500/50" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                         </svg>
                         <p className="text-slate-600 text-xs">Failed to load notifications</p>
-                        <button
-                          onClick={fetchNotifications}
-                          className="text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 transition-colors"
-                        >
+                        <button onClick={fetchNotifications} className="text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 transition-colors">
                           Try again
                         </button>
                       </div>
                     )}
 
-                    {/* Loading skeleton */}
                     {notifLoading && !notifError && displayedNotifications.length === 0 && (
                       <div className="p-3 space-y-2">
                         {[1, 2, 3].map(i => (
@@ -560,7 +592,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       </div>
                     )}
 
-                    {/* Empty state */}
                     {!notifLoading && !notifError && displayedNotifications.length === 0 && (
                       <div className="py-8 flex flex-col items-center gap-2">
                         <svg className="w-8 h-8 text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -570,7 +601,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       </div>
                     )}
 
-                    {/* Notification list */}
                     {!notifError && displayedNotifications.map((notif) => {
                       const style = notifStyles[notif.type];
                       return (
@@ -583,21 +613,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                             background: notif.unread ? 'rgba(99,102,241,0.04)' : 'transparent',
                           }}
                         >
-                          {/* Icon */}
                           <div
                             className="w-[30px] h-[30px] rounded-[8px] flex items-center justify-center flex-shrink-0 mt-0.5"
                             style={{ background: style.bg, color: style.color }}
                           >
                             <NotificationIcon type={notif.type} />
                           </div>
-
-                          {/* Text */}
                           <div className="flex-1 min-w-0">
                             <p className="text-slate-300 text-[11.5px] leading-snug">{notif.text}</p>
                             <p className="text-slate-600 text-[10px] mt-0.5">{notif.time}</p>
                           </div>
-
-                          {/* Unread dot */}
                           {notif.unread && (
                             <span className="w-[6px] h-[6px] rounded-full bg-indigo-500 flex-shrink-0 mt-1.5" />
                           )}
@@ -606,7 +631,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     })}
                   </div>
 
-                  {/* Footer */}
                   <div className="p-2" style={{ borderTop: '1px solid rgba(99,102,241,0.08)' }}>
                     <button
                       onClick={() => setNotificationsOpen(false)}
@@ -621,15 +645,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </div>
               )}
             </div>
-            {/* ─── END NOTIFICATION BELL ──────────────────────────────────── */}
 
             {/* ─── PROFILE DROPDOWN ───────────────────────────────────────── */}
             <div className="hidden sm:flex items-center relative" ref={dropdownRef}>
               <button
-                onClick={() => {
-                  setDropdownOpen(!dropdownOpen);
-                  setNotificationsOpen(false);
-                }}
+                onClick={() => { setDropdownOpen(!dropdownOpen); setNotificationsOpen(false); }}
                 className="flex items-center gap-2 px-2 py-1.5 rounded-lg transition-all hover:bg-white/[0.06]"
                 style={{ border: dropdownOpen ? '1px solid rgba(99,102,241,0.25)' : '1px solid transparent' }}
               >
@@ -651,7 +671,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   style={{
                     background: '#0f0f1f',
                     border: '1px solid rgba(99,102,241,0.18)',
-                    zIndex: 50,
+                    zIndex: 60,
                     boxShadow: '0 8px 32px rgba(0,0,0,0.6), 0 0 0 1px rgba(99,102,241,0.06)',
                   }}
                 >
@@ -666,7 +686,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       </div>
                     </div>
                   </div>
-
                   <div className="p-1.5 space-y-0.5">
                     <button
                       onClick={() => { setDropdownOpen(false); setProfileModalOpen(true); }}
@@ -677,9 +696,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       </svg>
                       View Profile
                     </button>
-
                     <div style={{ borderTop: '1px solid rgba(99,102,241,0.08)', margin: '4px 0' }} />
-
                     <button
                       onClick={() => { setDropdownOpen(false); handleLogout(); }}
                       className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-red-400/80 text-xs font-medium hover:bg-red-500/8 hover:text-red-300 transition-all text-left"
@@ -693,7 +710,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </div>
               )}
             </div>
-            {/* ─── END PROFILE DROPDOWN ───────────────────────────────────── */}
           </div>
         </header>
 
@@ -705,7 +721,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </main>
 
         {/* Footer */}
-        <footer className="flex-shrink-0 px-6 py-3 flex items-center justify-between" style={{ borderTop: '1px solid rgba(99,102,241,0.06)' }}>
+        <footer
+          className="flex-shrink-0 px-6 py-3 flex items-center justify-between"
+          style={{ borderTop: '1px solid rgba(99,102,241,0.06)' }}
+        >
           <p className="text-slate-700 text-[11px] font-medium">AttendanceIQ</p>
           <p className="text-slate-700 text-[11px]">© {new Date().getFullYear()}</p>
         </footer>
@@ -743,16 +762,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
-
               <div className="relative inline-flex mb-4">
                 <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-xl shadow-blue-500/20">
                   <span className="text-white text-2xl font-bold">{admin.name?.charAt(0).toUpperCase()}</span>
                 </div>
                 <span className="absolute bottom-0.5 right-0.5 w-3.5 h-3.5 bg-emerald-400 rounded-full border-2 border-[#0f0f20] shadow-sm shadow-emerald-500/50" />
               </div>
-
               <h3 className="text-white font-bold text-base tracking-tight">{admin.name}</h3>
-              <div className="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-1 rounded-full" style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.2)' }}>
+              <div
+                className="inline-flex items-center gap-1.5 mt-1.5 px-2.5 py-1 rounded-full"
+                style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.2)' }}
+              >
                 <span className="w-1.5 h-1.5 bg-indigo-400 rounded-full" />
                 <span className="text-indigo-300 text-[11px] font-semibold capitalize">{admin.role}</span>
               </div>
