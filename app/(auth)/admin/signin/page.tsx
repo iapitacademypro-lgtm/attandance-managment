@@ -4,19 +4,48 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
+interface FormErrors {
+  email?: string;
+  password?: string;
+}
+
 export default function AdminSigninPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FormErrors>({});
   const [form, setForm] = useState({ email: '', password: '' });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
+    setFieldErrors((prev) => ({ ...prev, [e.target.name]: '' }));
     setError('');
+  };
+
+  const validate = (): boolean => {
+    const errors: FormErrors = {};
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!form.email.trim()) {
+      errors.email = 'Email address is required.';
+    } else if (!emailRegex.test(form.email)) {
+      errors.email = 'Please enter a valid email address.';
+    }
+
+    if (!form.password) {
+      errors.password = 'Password is required.';
+    } else if (form.password.length < 6) {
+      errors.password = 'Password must be at least 6 characters.';
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validate()) return;
+
     setLoading(true);
     setError('');
 
@@ -38,7 +67,7 @@ export default function AdminSigninPage() {
       localStorage.setItem('admin', JSON.stringify(data.data.admin));
       router.push('/admin/dashboard');
     } catch {
-      setError('Network error. Internet connection check karein.');
+      setError('Network error. Please check your internet connection.');
     } finally {
       setLoading(false);
     }
@@ -64,9 +93,9 @@ export default function AdminSigninPage() {
 
         <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl">
           <h2 className="text-xl font-semibold text-white mb-2">Welcome Back!</h2>
-         <p className="text-slate-400 text-sm mb-6">
-  Please log in to access the admin panel
-</p>
+          <p className="text-slate-400 text-sm mb-6">
+            Please sign in to access the admin panel.
+          </p>
 
           {error && (
             <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 mb-5 flex items-center gap-2">
@@ -77,7 +106,8 @@ export default function AdminSigninPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            {/* Email */}
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1.5">
                 Email Address
@@ -87,12 +117,19 @@ export default function AdminSigninPage() {
                 name="email"
                 value={form.email}
                 onChange={handleChange}
-                required
                 placeholder="admin@company.com"
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                className={`w-full bg-white/5 border rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:border-transparent transition-all ${
+                  fieldErrors.email
+                    ? 'border-red-500/60 focus:ring-red-500'
+                    : 'border-white/10 focus:ring-blue-500'
+                }`}
               />
+              {fieldErrors.email && (
+                <p className="text-red-400 text-xs mt-1.5">{fieldErrors.email}</p>
+              )}
             </div>
 
+            {/* Password */}
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1.5">
                 Password
@@ -102,10 +139,16 @@ export default function AdminSigninPage() {
                 name="password"
                 value={form.password}
                 onChange={handleChange}
-                required
-                placeholder="Apna password likhein"
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                placeholder="Enter your password"
+                className={`w-full bg-white/5 border rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:border-transparent transition-all ${
+                  fieldErrors.password
+                    ? 'border-red-500/60 focus:ring-red-500'
+                    : 'border-white/10 focus:ring-blue-500'
+                }`}
               />
+              {fieldErrors.password && (
+                <p className="text-red-400 text-xs mt-1.5">{fieldErrors.password}</p>
+              )}
             </div>
 
             <button
@@ -119,20 +162,20 @@ export default function AdminSigninPage() {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                   </svg>
-                    Logging in...
+                  Signing in...
                 </>
               ) : (
-                'Login'
+                'Sign In'
               )}
             </button>
           </form>
 
           <p className="text-center text-slate-400 text-sm mt-6">
-  Don’t have an account?{' '}
-  <Link href="/admin/signup" className="text-blue-400 hover:text-blue-300 font-medium transition-colors">
-    Sign Up
-  </Link>
-</p>
+            Don&apos;t have an account?{' '}
+            <Link href="/admin/signup" className="text-blue-400 hover:text-blue-300 font-medium transition-colors">
+              Sign Up
+            </Link>
+          </p>
         </div>
       </div>
     </div>

@@ -14,7 +14,22 @@ export async function POST(req: NextRequest) {
     // Validation
     if (!email || !password) {
       return NextResponse.json(
-        { success: false, message: 'Email aur password zaroori hain' },
+        { success: false, message: 'Email and password are required.' },
+        { status: 400 }
+      );
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return NextResponse.json(
+        { success: false, message: 'Please enter a valid email address.' },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 6) {
+      return NextResponse.json(
+        { success: false, message: 'Password must be at least 6 characters.' },
         { status: 400 }
       );
     }
@@ -23,7 +38,7 @@ export async function POST(req: NextRequest) {
     const admin = await Admin.findOne({ email: email.toLowerCase() });
     if (!admin) {
       return NextResponse.json(
-        { success: false, message: 'Email ya password galat hai' },
+        { success: false, message: 'Invalid email or password.' },
         { status: 401 }
       );
     }
@@ -32,7 +47,7 @@ export async function POST(req: NextRequest) {
     const isMatch = await admin.comparePassword(password);
     if (!isMatch) {
       return NextResponse.json(
-        { success: false, message: 'Email ya password galat hai' },
+        { success: false, message: 'Invalid email or password.' },
         { status: 401 }
       );
     }
@@ -47,7 +62,7 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json(
       {
         success: true,
-        message: 'Login kamiyab raha',
+        message: 'Signed in successfully.',
         data: {
           admin: {
             id: admin._id,
@@ -61,12 +76,11 @@ export async function POST(req: NextRequest) {
       { status: 200 }
     );
 
-    // Set HTTP-only cookie
     response.cookies.set('admin_token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      maxAge: 60 * 60 * 24 * 7,
       path: '/',
     });
 
@@ -74,7 +88,7 @@ export async function POST(req: NextRequest) {
   } catch (error: unknown) {
     console.error('Signin error:', error);
     return NextResponse.json(
-      { success: false, message: 'Server error. Dobara koshish karein.' },
+      { success: false, message: 'Server error. Please try again.' },
       { status: 500 }
     );
   }

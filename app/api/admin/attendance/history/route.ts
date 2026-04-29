@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Attendance from '@/models/Attendance';
+import Employee from '@/models/Employee';
 import jwt from 'jsonwebtoken';
-import mongoose from 'mongoose';
 
 export async function GET(req: NextRequest) {
   try {
@@ -26,10 +26,14 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, message: 'employeeId required' }, { status: 400 });
     }
 
-    // ✅ ObjectId conversion
-    const empObjectId = mongoose.Types.ObjectId.isValid(employeeId)
-      ? new mongoose.Types.ObjectId(employeeId)
-      : employeeId;
+    // Look up employee by their employeeId field (e.g. "EMP-2026-2219")
+    // to get the MongoDB ObjectId used in the Attendance collection
+    const employee = await Employee.findOne({ employeeId }).select('_id').lean();
+    if (!employee) {
+      return NextResponse.json({ success: false, message: 'Employee not found' }, { status: 404 });
+    }
+
+    const mongoId = employee._id;
 
     const nowUTC = new Date();
     const pkNow  = new Date(nowUTC.getTime() + 5 * 60 * 60 * 1000);
@@ -50,16 +54,14 @@ export async function GET(req: NextRequest) {
     const startStr = startOfMonth.toISOString().split('T')[0];
     const endStr   = endOfMonth.toISOString().split('T')[0];
 
-    // ✅ Fixed query with ObjectId
     const dbRecords = await Attendance.find({
-      employeeId: empObjectId,
+      employeeId: mongoId,
       date: { $gte: startStr, $lte: endStr },
     }).lean();
 
     const attendanceMap: Record<string, any> = {};
     dbRecords.forEach((rec: any) => { attendanceMap[rec.date] = rec; });
 
-    // PKT today string
     const pkTodayStr = pkNow.toISOString().split('T')[0];
 
     let finalData: any[] = [];
@@ -68,7 +70,6 @@ export async function GET(req: NextRequest) {
       const currentDate = new Date(Date.UTC(year, month, day));
       const date        = currentDate.toISOString().split('T')[0];
 
-      // ✅ Skip future dates
       if (date > pkTodayStr) continue;
 
       const dayOfWeek = currentDate.getUTCDay();
@@ -82,12 +83,10 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // ✅ Filter BEFORE pagination
     if (statusFilter) {
       finalData = finalData.filter(r => r.status === statusFilter);
     }
 
-    // ✅ Sort descending (newest first)
     finalData.sort((a, b) => (a.date > b.date ? -1 : 1));
 
     const total         = finalData.length;

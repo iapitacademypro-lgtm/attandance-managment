@@ -14,21 +14,36 @@ export async function POST(req: NextRequest) {
     // Validation
     if (!name || !email || !password || !confirmPassword) {
       return NextResponse.json(
-        { success: false, message: 'Tamaam fields zaroori hain' },
+        { success: false, message: 'All fields are required.' },
         { status: 400 }
       );
     }
 
-    if (password !== confirmPassword) {
+    if (name.trim().length < 2) {
       return NextResponse.json(
-        { success: false, message: 'Passwords match nahi kar rahe' },
+        { success: false, message: 'Name must be at least 2 characters.' },
+        { status: 400 }
+      );
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return NextResponse.json(
+        { success: false, message: 'Please enter a valid email address.' },
         { status: 400 }
       );
     }
 
     if (password.length < 6) {
       return NextResponse.json(
-        { success: false, message: 'Password kam az kam 6 characters ka hona chahiye' },
+        { success: false, message: 'Password must be at least 6 characters.' },
+        { status: 400 }
+      );
+    }
+
+    if (password !== confirmPassword) {
+      return NextResponse.json(
+        { success: false, message: 'Passwords do not match.' },
         { status: 400 }
       );
     }
@@ -37,7 +52,7 @@ export async function POST(req: NextRequest) {
     const existingAdmin = await Admin.findOne({ email: email.toLowerCase() });
     if (existingAdmin) {
       return NextResponse.json(
-        { success: false, message: 'Is email se admin pehle se register hai' },
+        { success: false, message: 'An admin with this email already exists.' },
         { status: 409 }
       );
     }
@@ -57,11 +72,10 @@ export async function POST(req: NextRequest) {
       role: admin.role,
     });
 
-    // Set cookie
     const response = NextResponse.json(
       {
         success: true,
-        message: 'Admin account kamiyabi se bana diya gaya',
+        message: 'Admin account created successfully.',
         data: {
           admin: {
             id: admin._id,
@@ -79,7 +93,7 @@ export async function POST(req: NextRequest) {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      maxAge: 60 * 60 * 24 * 7,
       path: '/',
     });
 
@@ -87,7 +101,7 @@ export async function POST(req: NextRequest) {
   } catch (error: unknown) {
     console.error('Signup error:', error);
     return NextResponse.json(
-      { success: false, message: 'Server error. Dobara koshish karein.' },
+      { success: false, message: 'Server error. Please try again.' },
       { status: 500 }
     );
   }

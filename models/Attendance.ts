@@ -21,7 +21,7 @@ export interface IAttendanceDocument extends Document {
   qrTokenUsed: string;
 
   // 📸 Selfie Attendance
-  selfieImage?: string;          // URL (Cloudinary/S3) ya base64
+  selfieImage?: string;
   selfieUploadedAt?: Date;
   attendanceMethod: 'qr' | 'selfie' | 'manual';
 
@@ -32,6 +32,9 @@ export interface IAttendanceDocument extends Document {
 
   // 📍 Validation
   isWithinOffice?: boolean;
+
+  // 🛡️ Admin
+  adminUpdated?: boolean;
 
   createdAt: Date;
   updatedAt: Date;
@@ -81,6 +84,9 @@ const AttendanceSchema = new Schema<IAttendanceDocument>(
 
     // 📍 Validation
     isWithinOffice: Boolean,
+
+    // 🛡️ Admin
+    adminUpdated: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

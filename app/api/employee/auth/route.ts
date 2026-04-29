@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Employee from '@/models/Employee';
 import jwt from 'jsonwebtoken';
-import bcrypt from 'bcryptjs';
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,45 +9,59 @@ export async function POST(req: NextRequest) {
 
     const { email, password } = await req.json();
 
-    // ✅ Validation
+    // Validation
     if (!email || !password) {
       return NextResponse.json(
-        { success: false, message: 'Email aur password required hain' },
+        { success: false, message: 'Email and password are required.' },
         { status: 400 }
       );
     }
 
-    // ✅ Find employee
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return NextResponse.json(
+        { success: false, message: 'Please enter a valid email address.' },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 6) {
+      return NextResponse.json(
+        { success: false, message: 'Password must be at least 6 characters.' },
+        { status: 400 }
+      );
+    }
+
+    // Find employee
     const employee = await Employee.findOne({
       email: email.toLowerCase().trim(),
     });
 
     if (!employee) {
       return NextResponse.json(
-        { success: false, message: 'Invalid email ya password' },
+        { success: false, message: 'No account found with this email address.' },
         { status: 401 }
       );
     }
 
-    // ✅ Check password
+    // Check password
     const isMatch = await employee.comparePassword(password);
-
     if (!isMatch) {
       return NextResponse.json(
-        { success: false, message: 'Invalid email ya password' },
+        { success: false, message: 'Incorrect password. Please try again.' },
         { status: 401 }
       );
     }
 
-    // ❌ Optional: block inactive users
+    // Block inactive users
     if (!employee.isActive) {
       return NextResponse.json(
-        { success: false, message: 'Account inactive hai' },
+        { success: false, message: 'Your account has been deactivated. Please contact your administrator.' },
         { status: 403 }
       );
     }
 
-    // ✅ Generate JWT token
+    // Generate JWT token
     const token = jwt.sign(
       {
         id: employee._id,
@@ -59,24 +72,20 @@ export async function POST(req: NextRequest) {
       { expiresIn: '7d' }
     );
 
-    // ✅ Remove sensitive data
+    // Remove sensitive data
     const employeeData = employee.toObject();
     delete employeeData.password;
     delete employeeData.plainPassword;
 
     return NextResponse.json({
       success: true,
-      message: 'Login successful',
-      data: {
-        token,
-        employee: employeeData,
-      },
+      message: 'Signed in successfully.',
+      data: { token, employee: employeeData },
     });
   } catch (error) {
     console.error('Auth error:', error);
-
     return NextResponse.json(
-      { success: false, message: 'Server error' },
+      { success: false, message: 'Server error. Please try again.' },
       { status: 500 }
     );
   }

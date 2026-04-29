@@ -19,28 +19,16 @@ export async function GET(
 
     const { employeeId } = await params;
 
-    console.log('=== EMPLOYEE FETCH DEBUG ===');
-    console.log('employeeId:', employeeId);
-    console.log('employeeId type:', typeof employeeId);
-    console.log('Model name:', Employee.modelName);
-    console.log('Collection name:', Employee.collection.name);
-
-    const employee = await Employee.findById(employeeId).lean();
-
-    console.log('employee found:', employee ? 'YES' : 'NULL');
-    console.log('===========================');
+    // Use employeeId field, not _id
+    const employee = await Employee.findOne({ employeeId }).lean();
 
     if (!employee) {
       return NextResponse.json({ success: false, message: 'Employee not found' }, { status: 404 });
     }
 
-    return NextResponse.json({
-      success: true,
-      data: { employee },
-    });
+    return NextResponse.json({ success: true, data: { employee } });
   } catch (err) {
-    console.error('=== EMPLOYEE FETCH ERROR ===');
-    console.error(err);
+    console.error('Employee fetch error:', err);
     return NextResponse.json({ success: false, message: 'Server error' }, { status: 500 });
   }
 }

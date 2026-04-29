@@ -4,10 +4,18 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
+interface FormErrors {
+  name?: string;
+  email?: string;
+  password?: string;
+  confirmPassword?: string;
+}
+
 export default function AdminSignupPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FormErrors>({});
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -17,11 +25,46 @@ export default function AdminSignupPage() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [e.target.name]: e.target.value });
+    setFieldErrors((prev) => ({ ...prev, [e.target.name]: '' }));
     setError('');
+  };
+
+  const validate = (): boolean => {
+    const errors: FormErrors = {};
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!form.name.trim()) {
+      errors.name = 'Full name is required.';
+    } else if (form.name.trim().length < 2) {
+      errors.name = 'Name must be at least 2 characters.';
+    }
+
+    if (!form.email.trim()) {
+      errors.email = 'Email address is required.';
+    } else if (!emailRegex.test(form.email)) {
+      errors.email = 'Please enter a valid email address.';
+    }
+
+    if (!form.password) {
+      errors.password = 'Password is required.';
+    } else if (form.password.length < 6) {
+      errors.password = 'Password must be at least 6 characters.';
+    }
+
+    if (!form.confirmPassword) {
+      errors.confirmPassword = 'Please confirm your password.';
+    } else if (form.password !== form.confirmPassword) {
+      errors.confirmPassword = 'Passwords do not match.';
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validate()) return;
+
     setLoading(true);
     setError('');
 
@@ -51,14 +94,12 @@ export default function AdminSignupPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4">
-      {/* Background pattern */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl" />
         <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl" />
       </div>
 
       <div className="relative w-full max-w-md">
-        {/* Logo/Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 rounded-2xl mb-4 shadow-lg shadow-blue-500/30">
             <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -69,7 +110,6 @@ export default function AdminSignupPage() {
           <p className="text-blue-300 mt-1 text-sm">Admin Portal</p>
         </div>
 
-        {/* Card */}
         <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl">
           <h2 className="text-xl font-semibold text-white mb-2">Create Admin Account</h2>
           <p className="text-slate-400 text-sm mb-6">Sign up to set up a new admin account</p>
@@ -83,7 +123,8 @@ export default function AdminSignupPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            {/* Full Name */}
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1.5">
                 Full Name
@@ -93,12 +134,19 @@ export default function AdminSignupPage() {
                 name="name"
                 value={form.name}
                 onChange={handleChange}
-                required
                 placeholder="John Smith"
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                className={`w-full bg-white/5 border rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:border-transparent transition-all ${
+                  fieldErrors.name
+                    ? 'border-red-500/60 focus:ring-red-500'
+                    : 'border-white/10 focus:ring-blue-500'
+                }`}
               />
+              {fieldErrors.name && (
+                <p className="text-red-400 text-xs mt-1.5">{fieldErrors.name}</p>
+              )}
             </div>
 
+            {/* Email */}
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1.5">
                 Email Address
@@ -108,12 +156,19 @@ export default function AdminSignupPage() {
                 name="email"
                 value={form.email}
                 onChange={handleChange}
-                required
                 placeholder="admin@company.com"
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                className={`w-full bg-white/5 border rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:border-transparent transition-all ${
+                  fieldErrors.email
+                    ? 'border-red-500/60 focus:ring-red-500'
+                    : 'border-white/10 focus:ring-blue-500'
+                }`}
               />
+              {fieldErrors.email && (
+                <p className="text-red-400 text-xs mt-1.5">{fieldErrors.email}</p>
+              )}
             </div>
 
+            {/* Password */}
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1.5">
                 Password
@@ -123,12 +178,19 @@ export default function AdminSignupPage() {
                 name="password"
                 value={form.password}
                 onChange={handleChange}
-                required
                 placeholder="At least 6 characters"
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                className={`w-full bg-white/5 border rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:border-transparent transition-all ${
+                  fieldErrors.password
+                    ? 'border-red-500/60 focus:ring-red-500'
+                    : 'border-white/10 focus:ring-blue-500'
+                }`}
               />
+              {fieldErrors.password && (
+                <p className="text-red-400 text-xs mt-1.5">{fieldErrors.password}</p>
+              )}
             </div>
 
+            {/* Confirm Password */}
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1.5">
                 Confirm Password
@@ -138,10 +200,16 @@ export default function AdminSignupPage() {
                 name="confirmPassword"
                 value={form.confirmPassword}
                 onChange={handleChange}
-                required
                 placeholder="Re-enter your password"
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                className={`w-full bg-white/5 border rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:border-transparent transition-all ${
+                  fieldErrors.confirmPassword
+                    ? 'border-red-500/60 focus:ring-red-500'
+                    : 'border-white/10 focus:ring-blue-500'
+                }`}
               />
+              {fieldErrors.confirmPassword && (
+                <p className="text-red-400 text-xs mt-1.5">{fieldErrors.confirmPassword}</p>
+              )}
             </div>
 
             <button
